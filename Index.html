@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>30th Celebration Pack Opener</title>
+<meta name="claude:search" content="An unofficial pack opening simulator for the Pokémon TCG 30th Celebration set. Buy booster packs, tins and collection boxes on cooldown timers, open them card by card, and track profit or loss against market card prices.">
+<style>
+:root{--bg:#f4f3fa;--card:#fff;--ink:#1c1a2b;--mute:#66637d;--line:#dedbec;--acc:#5b3fd1;--up:#117a43;--down:#b8283d}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#12111c;--card:#1d1b2b;--ink:#efedfa;--mute:#a5a1bd;--line:#35314b;--acc:#a791ff;--up:#4fd08a;--down:#ff7a8a}}
+:root[data-theme=dark]{--bg:#12111c;--card:#1d1b2b;--ink:#efedfa;--mute:#a5a1bd;--line:#35314b;--acc:#a791ff;--up:#4fd08a;--down:#ff7a8a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:16px}h1{font-size:22px;margin:4px 0}h2{font-size:16px;margin:24px 0 8px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}button:disabled{opacity:.5;cursor:default}
+small,.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+.money{position:sticky;top:0;z-index:2;background:var(--bg);display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 0}
+.money div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.money b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}
+.mode{display:flex;gap:6px;flex-wrap:wrap}.mode button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+</style>
+<header><div><h1>30th Celebration Pack Opener</h1><small>Unofficial simulator. Play money. Prices in USD.</small></div>
+<div class="mode"><button id="mRrp">Shop price (RRP)</button><button id="mMkt">Resale price</button></div></header>
+<div class="money">
+<div><small>Spent</small><b id="spent">$0.00</b></div>
+<div><small>Card value pulled</small><b id="value">$0.00</b></div>
+<div><small>Profit / loss</small><b id="pl">$0.00</b></div>
+</div>
+<style>
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.item{display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.art{height:64px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;text-shadow:0 1px 3px #0008}
+.item b{line-height:1.2}.item button{margin-top:auto;position:relative;overflow:hidden}
+.bar{position:absolute;left:0;bottom:0;height:3px;background:var(--acc)}
+</style>
+<h2>Shop</h2>
+<div class="shop" id="shop"></div>
+<style>
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px}
+.list{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.list div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
+</style>
+<h2>Your results</h2>
+<div class="stats" id="stats"></div>
+<h2>Top 10 pulls</h2>
+<div class="list" id="top"></div>
+<style>details{margin:24px 0}summary{cursor:pointer;font-weight:600}</style>
+<details><summary>Odds and price sources</summary>
+<p>Odds for each pack: Double Rare 21.02%, Illustration Rare 19.72%, Classic Collection 10.15%, Special Illustration Rare 4.88%, Futuristic Rare 0.83%. These come from a TCGplayer count of more than 3,000 opened packs. RGB Mew is 1 in 4,063 (one seen in one public sample, so it is very uncertain). Each pack has 1 Pikachu and 4 other foil cards. The official publisher has not released pull rates.</p>
+<p>Assumptions: each card in one rarity has an equal chance. Common and Rare cards fill the other slots equally. The foil Energy card has no value. Tin promos for Sylveon ex and Greninja ex use the ex Box promo price. Loose packs have no official RRP, so $4.99 is an estimate. Accessories, fees and postage have no value.</p>
+<p>Prices: TCGplayer market prices, 12 to 19 December 2026, from pokemoncardlist.net, tcggrail.com, thelabtcg.com and billsarchive.com. They do not update.</p></details>
+<button id="reset">Reset game</button>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);width:min(720px,95vw);max-height:94vh;padding:16px}
+dialog::backdrop{background:#000c}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:start}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:12px 0}
+.c{text-decoration:none;aspect-ratio:5/7;border-radius:10px;border:4px solid var(--rc);background:var(--card);color:var(--ink);padding:6px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;position:relative;overflow:hidden}
+.c .g{flex:1;margin:6px 0;border-radius:6px;background:repeating-conic-gradient(from 0deg at 50% 60%,var(--rc) 0 8deg,transparent 8deg 24deg);opacity:.45}
+.c b{font-size:13px;line-height:1.15}.c small{font-size:11px}
+.pimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.pimg[hidden]{display:none}
+.c.pic>b:nth-of-type(2){position:absolute;bottom:4px;right:4px;z-index:1;background:#000c;color:#fff;border-radius:6px;padding:1px 6px}
+.foil::after{z-index:1;content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,#ff6ad566,#ffe66d88,#5ef2ff66,transparent 70%);background-size:300% 300%;animation:shine 2.4s linear infinite}
+@keyframes shine{from{background-position:120% 120%}to{background-position:-20% -20%}}
+.stage{height:min(430px,60vh);position:relative;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+.wrap{width:210px;height:300px;position:relative;filter:drop-shadow(0 8px 14px #0006);cursor:grab}
+.body,.lid{position:absolute;left:0;right:0;color:#fff;text-align:center;font-weight:800;text-shadow:0 1px 4px #0009;background:linear-gradient(135deg,#3b2a8c,#8a3fd1 45%,#e0a52f)}
+.lid{top:0;height:58px;border-radius:10px 10px 0 0;transition:transform .45s ease-in,opacity .45s}
+.body{top:58px;bottom:0;border-radius:0 0 10px 10px;display:grid;place-content:center;padding:10px;font-size:20px}
+.pack .lid{clip-path:polygon(0 12%,5% 0,10% 12%,15% 0,20% 12%,25% 0,30% 12%,35% 0,40% 12%,45% 0,50% 12%,55% 0,60% 12%,65% 0,70% 12%,75% 0,80% 12%,85% 0,90% 12%,95% 0,100% 12%,100% 100%,0 100%)}
+.box{width:270px;height:240px}.box .lid,.box .body{background:linear-gradient(135deg,#1f3f8f,#2f8fc0 55%,#7a3fb0)}
+.tin{width:240px;height:240px}.tin .lid,.tin .body{background:linear-gradient(90deg,#6d7485,#e5e9f2 30%,#8b93a8 60%,#c8cede)}.tin .lid{border-radius:40px 40px 0 0}.tin .body{border-radius:0 0 40px 40px}
+.seam{position:absolute;top:57px;left:0;right:0;border-top:3px dashed #fff}
+.cutline{position:absolute;top:56px;left:0;height:5px;width:0;background:#fff;box-shadow:0 0 12px 3px #ffe66d}
+.tool{position:absolute;top:28px;left:0;width:70px;height:28px;margin-left:-62px;transform:rotate(22deg);transform-origin:right bottom;pointer-events:none}
+.open .lid{transform:translate(60px,-190px) rotate(28deg);opacity:0}
+.pile{width:200px;height:280px;position:relative;cursor:pointer}
+.pile>*{position:absolute;inset:0;transition:transform .28s,opacity .28s}
+.pile .c b{font-size:19px}.pile .c small{font-size:13px}.pile .c>b:nth-of-type(2){font-size:26px}
+.back{border-radius:12px;border:6px solid #e9e6ff;background:repeating-linear-gradient(45deg,#2b2163 0 12px,#3d2f8a 12px 24px)}
+.turn{animation:turn .25s ease-in forwards}.flip{animation:flip .3s ease-out}
+@keyframes turn{to{transform:rotateY(90deg)}}@keyframes flip{from{transform:rotateY(-90deg)}}
+.pile .under{transform:translate(10px,10px)}
+.gone{transform:translateX(130%) rotate(18deg)!important;opacity:0}
+.lift{transform:translate(-125%,0) rotate(-12deg)!important}
+.big .pile{animation:pop .6s}.big{background:radial-gradient(circle,#ffd94a66,transparent 65%)}
+@keyframes pop{40%{transform:scale(1.14)}}
+.spark{position:absolute;width:8px;height:8px;border-radius:2px;animation:fly 1s ease-out forwards;pointer-events:none}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(400deg);opacity:0}}
+.actions{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:-16px;background:var(--bg);padding:10px 0}
+</style>
+<dialog id="dlg"><div class="top"><div><h2 id="dt" style="margin:0"></h2><div class="mute" id="ds"></div><div id="dl"></div></div><button id="snd"></button></div><div id="dc"></div><div class="actions"><button class="main" id="next"></button><button id="all">Skip and show all</button></div></dialog>
+</main>
+<script>
+window.onerror=function(m,u,l){alert('Error on line '+l+': '+m)};
+
+// Cards: [name, number, rarity, price]
+const L=(r,s)=>s.split(';').map(x=>{const [n,name,p]=x.split(',');return[name,n,r,+p]});
+const POOL={
+C:L('C','1,Exeggcute,.16;2,Alolan Exeggutor,.13;3,Volbeat,.20;4,Illumise,.14;5,Tropius,.11;6,Cherubi,.13;7,Cherrim,.16;8,Vivillon,.17;9,Vulpix,.18;10,Ninetales,.22;11,Moltres,.22;13,Victini,.20;16,Slowpoke,.21;17,Lapras,.18;18,Articuno,.20;22,Wishiwashi,.24;55,Zapdos,.23;57,Zeraora,.19;58,Toxel,.14;59,Toxtricity,.19;60,Toxtricity,.15;61,Morpeko,.19;67,Marill,.20;68,Azumarill,.16;69,Espeon,.20;72,Unown,.18;73,Drifloon,.20;74,Cresselia,.14;75,Chandelure,.20;77,Comfey,.17;78,Cosmog,.22;79,Cosmoem,.13;81,Gimmighoul,.13;83,Lucario,.17;84,Seismitoad,.16;85,Lycanroc,.16;87,Nidoran♀,.13;88,Nidorina,.11;89,Alolan Meowth,.14;91,Umbreon,.24;93,Murkrow,.16;94,Scraggy,.17;95,Zorua,.13;96,Zoroark,.15;97,Deino,.15;98,Zweilous,.16;99,Hydreigon,.14;101,Galarian Meowth,.18;104,Ferrothorn,.16;108,Gholdengo,.15;110,Jangmo-o,.17;111,Hakamo-o,.20;112,Kommo-o,.17;113,Meowth,.22;114,Kangaskhan,.21;115,Ditto,.23;116,Eevee,.20;117,Eevee,.22;118,Eevee,.28;119,Snorlax,.19;120,Igglybuff,.18;122,Hisuian Zorua,.15;123,Hisuian Zoroark,.18;124,Minior,.13;125,Maushold,.22;126,Poké Pad,.17;127,Switch,.20;128,Ultra Ball,.18'),
+R:L('Rare','12,Ho-Oh,.22;14,Reshiram,.19;19,Kyogre,.21;20,Palkia,.14;56,Zekrom,.19;62,Miraidon,.20;63,Mewtwo,.28;65,Mew,.30;76,Xerneas,.18;80,Lunala,.24;82,Groudon,.14;86,Koraidon,.17;100,Yveltal,.17;103,Dialga,.19;105,Solgaleo,.20;106,Zacian,.19;107,Zamazenta,.18;121,Lugia,.20'),
+PIKA:[.42,.41,.32,.48,.52,.48,.43,.39,.39,.59,.36,.49,.42,.49,.44,.44,.52,2.08,.42,.46,.51,.51,.41,.45,.46,.46,.41,.45,.41,.42].map((p,i)=>['Pikachu',i+23,'Pikachu Rare',p]),
+DR:L('Double Rare','15,Fuecoco ex,.38;21,Greninja ex,.40;53,Pikachu ex,.61;54,Pikachu ex,.60;64,Mewtwo ex,.66;66,Mew ex,.78;70,Espeon ex,.55;71,Sylveon ex,.49;90,Gengar ex,.74;92,Umbreon ex,.61;102,Jirachi ex,.38;109,Salamence ex,.30'),
+IR:L('Illustration Rare','129,Alolan Exeggutor,.99;130,Moltres,2.30;131,Lapras,2.23;132,Articuno,2.12;133,Zapdos,2.18;134,Toxtricity,1.03;135,Morpeko,1.65;136,Drifloon,1.20;137,Chandelure,1.01;138,Lycanroc,.78;139,Alolan Meowth,1.90;140,Scraggy,.86;141,Galarian Meowth,2.21;142,Gholdengo,.87;143,Kommo-o,.83;144,Meowth,3.60;145,Hisuian Zorua,1.51;146,Maushold,4.52'),
+CC:L('Classic Collection','4,Charizard,113.17;5,Delcatty,1.68;11,Metagross,3.24;11,Genesect-EX,3.53;18,Misty,2.58;19,Dark Tyranitar,4.98;25,Sneasel,2.04;33,Pikachu & Zekrom-GX,17.40;41,Greninja BREAK,5.43;43,Uxie,1.40;47,Crobat G,1.95;50,Raikou,6.56;57,Buzzwole-GX,1.61;58,Pikachu,11.16;69,Erika\'s Jigglypuff,3.73;85,Rayquaza-EX,12.96;89,Solgaleo-GX,3.88;94,Gengar,38.12;99,Darkrai & Cresselia LEGEND,10.86;100,Darkrai & Cresselia LEGEND,9.32;101,N,7.44;106,Shining Celebi,12.79;106,M Gardevoir-EX,5.92;106,Palkia LV.X,4.82;108,Scizor ex,5.88;114,Mew VMAX,14.09;123,Arceus VSTAR,5.41;138,Zacian V,4.18;149,Lugia,108.11;203,Magikarp,55.58'),
+SIR:L('Special Illustration Rare','147,Fuecoco ex,8.48;148,Greninja ex,12.37;149,Pikachu ex,31.10;150,Pikachu ex,31.72;151,Mewtwo ex,28.62;152,Mew ex,58.09;153,Sylveon ex,29.30;154,Gengar ex,44.24;155,Jirachi ex,24.01;156,Salamence ex,8.63'),
+FR:L('Futuristic Rare','157,Mewtwo ex,20.04;158,Mew ex,26.88'),
+RGB:L('RGB Rare','R,Mew (Red),3963.17;G,Mew (Green),3118.56;B,Mew (Blue),3941.14')};
+const P=(name,p)=>[name,'Promo','Promo',p];
+const COL={C:'#8a8f9c',Rare:'#4a8fd4','Pikachu Rare':'#e8b400','Double Rare':'#2fa36b','Illustration Rare':'#e0762f','Classic Collection':'#b48a2c','Special Illustration Rare':'#d6418f','Futuristic Rare':'#12b5c9','RGB Rare':'#e52d2d',Promo:'#7a5be0'};
+// Products: id, name, packs, RRP, resale, cooldown seconds, promos
+const SHOP=[
+['pack','Booster Pack',1,4.99,8.35,5,[]],
+['ko','Knock Out Collection',2,9.99,19.23,10,[]],
+['mini','Mini Tin',2,9.99,23,12,[]],
+['poster','Poster Collection',3,14.99,27.40,15,[P('Articuno',.34),P('Zapdos',.37),P('Moltres',.35)]],
+['luc','Tech Sticker: Lucario',3,14.99,26.30,15,[P('Lucario',.43)]],
+['exe','Tech Sticker: Alolan Exeggutor',3,14.99,28.14,15,[P('Alolan Exeggutor',.39)]],
+['syl','ex Box: Sylveon',4,21.99,47.33,20,[P('Sylveon ex',.67)]],
+['gre','ex Box: Greninja',4,21.99,44.51,20,[P('Greninja ex',.45)]],
+['tsyl','ex Tin: Sylveon',4,21.99,48.05,20,[P('Sylveon ex',.67)]],
+['tgre','ex Tin: Greninja',4,21.99,50.06,20,[P('Greninja ex',.45)]],
+['bind','Binder Collection',5,31.99,48.21,30,[]],
+['fmt','Figure Collection: Mewtwo',5,29.99,49.48,30,[P('Mewtwo',14.82)]],
+['fm','Figure Collection: Mew',5,29.99,53.35,30,[P('Mew',14.61)]],
+['bun','Booster Bundle',6,26.94,61.24,40,[]],
+['ditto','Ditto Premium Collection',8,39.99,75.93,60,[P('Ditto',13.53)]],
+['etb','Elite Trainer Box',9,49.99,116.17,90,[P('Nidorina',1.53)]],
+['pc','Pokémon Center Elite Trainer Box',11,59.99,290.01,120,[P('Nidorina',1.53),P('Nidorina (Pokémon Center stamp)',76.54)]],
+['day','Ultra-Premium Collection: Day',29,179.99,302.23,300,[P('Pikachu ex (Day)',16.27),P('Espeon ex',27.42)],1],
+['night','Ultra-Premium Collection: Night',29,179.99,335.69,300,[P('Pikachu ex (Night)',16.68),P('Umbreon ex',46.24)],1]];
+
+const QUERY={pack:'Booster Pack',ko:'Knock Out Collection',mini:'Mini Tin',poster:'Poster Collection',luc:'Tech Sticker Collection Lucario',exe:'Tech Sticker Collection Alolan Exeggutor',syl:'Sylveon ex Box',gre:'Greninja ex Box',tsyl:'Sylveon ex Tin',tgre:'Greninja ex Tin',bind:'Binder Collection',fmt:'Figure Collection Mewtwo',fm:'Figure Collection Mew',bun:'Booster Bundle',ditto:'Ditto Premium Collection',etb:'Elite Trainer Box',pc:'Pokemon Center Elite Trainer Box',day:'Ultra-Premium Collection Day',night:'Ultra-Premium Collection Night'};
+const productLink=id=>`<a target="_blank" rel="noopener" style="color:inherit;font-size:12px" href="https://www.tcgplayer.com/search/pokemon/product?q=${encodeURIComponent('30th Celebration '+QUERY[id])}&view=grid">View picture ↗</a>`;
+const pick=a=>a[Math.random()*a.length|0];
+function rollPack(){
+  const hits=[];
+  for(const [k,p] of [['RGB',1/4063],['FR',.0083],['SIR',.0488],['CC',.1015],['IR',.1972],['DR',.2102]])
+    if(hits.length<4&&Math.random()<p)hits.push(pick(POOL[k]));
+  const filler=[...POOL.C,...POOL.R],rest=[];
+  while(rest.length+hits.length<4){const c=pick(filler);if(!rest.includes(c))rest.push(c)}
+  return[...rest,pick(POOL.PIKA),...hits.reverse()];
+}
+function contents(it){
+  const groups=[];
+  if(it[6].length)groups.push({t:'Promo cards',c:it[6]});
+  for(let i=1;i<=it[2];i++)groups.push({t:'Pack '+i+' of '+it[2],c:rollPack(),pack:1});
+  if(it[7]){const a=[...POOL.CC],c=[];while(c.length<3)c.push(a.splice(Math.random()*a.length|0,1)[0]);groups.push({t:'Classic Collection pack',c})}
+  return groups;
+}
+
+const KEY='pack30-v1';
+const fresh=()=>({mode:0,spent:0,value:0,packs:0,buys:0,ready:{},queue:[],shown:null,top:[],seen:{},title:''});
+let S=fresh();
+try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
+if(window.claude?.hot?.data?.ready)S=window.claude.hot.data;
+window.claude?.hot?.snapshot?.(()=>S);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const money=n=>(n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+
+$('shop').innerHTML=SHOP.map((it,i)=>`<div class="item"><div class="art" style="background:linear-gradient(${i*47}deg,hsl(${i*47%360} 60% 45%),hsl(${(i*47+80)%360} 65% 35%))">${it[2]} pack${it[2]>1?'s':''}</div><b>${it[1]}</b><small id="p-${it[0]}"></small>${productLink(it[0])}<button class="main" id="b-${it[0]}"></button></div>`).join('');
+SHOP.forEach(it=>$('b-'+it[0]).onclick=()=>buy(it));
+
+function buy(it){
+  if(S.queue.length||S.shown||S.stage==='box'||Date.now()<(S.ready[it[0]]||0))return;
+  S.spent+=it[3+S.mode];S.buys++;S.ready[it[0]]=Date.now()+it[5]*1000;
+  S.queue=contents(it);S.title=it[1];
+  if(it[0]==='pack')nextGroup();else{S.stage='box';draw();render()}
+}
+function take(){
+  const g=S.queue.shift();if(!g)return;
+  if(g.pack)S.packs++;
+  for(const c of g.c){
+    S.value+=c[3];S.seen[c[0]+'|'+c[1]+'|'+c[2]+'|'+c[3]]=1;
+    S.top.push(c);
+  }
+  S.top.sort((a,b)=>b[3]-a[3]);S.top.length=Math.min(S.top.length,10);
+  return g;
+}
+const cardHtml=(c,cls='')=>{
+  const q=encodeURIComponent(c[0].replace(/ \(.*\)/,'')+' '+(c[1]==='Promo'?'30th Celebration':c[1]));
+  return`<div class="c ${cls} ${c[3]>=5||!['C','Rare'].includes(c[2])?'foil':''}" style="--rc:${COL[c[2]]||COL.C}"><b>${esc(c[0])}</b><div class="g"></div><small>${c[2]==='C'?'Common':c[2]}${c[1]==='Promo'?'':' · '+c[1]}</small><b>${money(c[3])}</b><img class="pimg" alt="" hidden data-name="${esc(c[0])}" data-num="${c[1]}" data-set="${c[2]==='Classic Collection'?'me55c':'me55'}"></div>`};
+const isBig=c=>c[3]>=8||['Special Illustration Rare','Futuristic Rare','RGB Rare'].includes(c[2]);
+const sum=a=>a.reduce((t,c)=>t+c[3],0);
+const hidden=()=>!S.shown?[]:S.stage==='reveal'?S.shown.c.slice(S.i+1):S.stage==='tear'||S.stage==='trick'?S.shown.c:[];
+let busy=false,audio,flip=false;
+function noise(dur,freq,vol){
+  if(S.mute)return;
+  try{audio=audio||new AudioContext();const n=audio.sampleRate*dur|0,buf=audio.createBuffer(1,n,audio.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+  const src=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();src.buffer=buf;f.type='bandpass';f.frequency.value=freq;g.gain.value=vol;src.connect(f).connect(g).connect(audio.destination);src.start()}catch(e){}
+}
+function chime(){
+  if(S.mute)return;
+  try{audio=audio||new AudioContext();[523,659,784,1047].forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.09;o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.5)})}catch(e){}
+}
+function nextGroup(){
+  S.shown=take();S.i=0;
+  if(S.shown)S.stage=S.shown.t==='Promo cards'?'reveal':'tear';
+  draw();render();
+}
+function openAll(){
+  const cards=S.shown&&S.stage!=='sum'?[...S.shown.c]:[];let g;
+  while(g=take())cards.push(...g.c);
+  cards.sort((a,b)=>b[3]-a[3]);
+  S.shown={t:'All cards',c:cards};S.stage='sum';draw();render();
+}
+function swipe(el,fn){
+  let x,y;
+  el.onpointerdown=e=>{x=e.clientX;y=e.clientY};
+  el.onpointerup=e=>{if(x!==undefined&&!e.target.closest('a'))fn(e.clientX-x,e.clientY-y);x=undefined};
+}
+function cutter(kind,label,done){
+  $('dc').innerHTML=`<div class="stage"><div class="wrap ${kind}"><div class="lid"></div><div class="body">${label}</div><div class="seam"></div><div class="cutline"></div>${kind==='box'?'<svg class="tool" viewBox="0 0 70 28"><path d="M70 26L52 12v14z" fill="#e8ecf2" stroke="#555"/><rect x="0" y="10" width="54" height="17" rx="6" fill="#f2b705" stroke="#554"/><rect x="14" y="7" width="16" height="6" rx="2" fill="#333"/></svg>':''}</div></div>`;
+  const stage=$('dc').firstChild,w=stage.firstChild,line=w.querySelector('.cutline'),tool=w.querySelector('.tool');
+  let down=false,prog=0,fin=false,last=0;
+  const set=v=>{prog=v;line.style.width=v*100+'%';if(tool)tool.style.left=v*100+'%'};
+  const finish=()=>{if(fin)return;fin=busy=true;set(1);w.classList.add('open');noise(.4,kind==='tin'?3000:1400,.5);setTimeout(()=>{busy=false;done()},500)};
+  const move=e=>{
+    if(!down||fin)return;
+    const r=w.getBoundingClientRect(),v=(e.clientX-r.left)/r.width;
+    if(v>prog&&v<prog+.35){set(Math.min(v,1));if(Date.now()-last>60){last=Date.now();noise(.08,kind==='pack'?2600:1200,.25)}}
+    if(prog>.92)finish();
+  };
+  stage.onpointerdown=e=>{down=true;stage.setPointerCapture(e.pointerId);move(e)};
+  stage.onpointermove=move;stage.onpointerup=stage.onpointercancel=()=>down=false;
+  return finish;
+}
+function burst(stage){
+  for(let i=0;i<40;i++){const p=document.createElement('i');p.className='spark';p.style.cssText=`left:50%;top:50%;background:hsl(${Math.random()*360} 90% 60%);--x:${Math.random()*400-200}px;--y:${Math.random()*440-220}px`;stage.appendChild(p)}
+}
+function draw(){
+  const g=S.shown,d=$('dlg'),st=S.stage;
+  if(!g&&st!=='box'){if(d.open)d.close();return}
+  $('dt').textContent=S.title;
+  const prod=SHOP.find(x=>x[1]===S.title);
+  $('dl').innerHTML=prod?productLink(st==='tear'&&!g.t.startsWith('Classic')?'pack':prod[0]):'';
+  $('snd').textContent=S.mute?'Sound: off':'Sound: on';
+  $('all').hidden=!!g&&st==='sum'&&!S.queue.length;
+  const next=$('next');next.hidden=false;
+  if(st==='box'){
+    const it=SHOP.find(x=>x[1]===S.title),kind=/Tin/.test(S.title)&&it?'tin':'box';
+    $('ds').textContent=kind==='tin'?'Swipe left to right along the seam to lift the lid.':'Drag the box cutter left to right along the tape.';
+    const go=cutter(kind,`${esc(S.title)}<br>${it?it[2]:''} packs`,nextGroup);
+    next.textContent=kind==='tin'?'Lift the lid':'Cut it';next.onclick=go;
+  }else if(st==='tear'){
+    $('ds').textContent=g.t+' · Swipe left to right across the top to tear it.';
+    const classic=g.t.startsWith('Classic');
+    const go=cutter('pack',classic?'CLASSIC<br>COLLECTION':'30TH<br>CELEBRATION',()=>{
+      if(classic){S.stage='reveal'}else{S.shown.c=[...S.shown.c.slice(1),S.shown.c[0]];S.stage='trick'}
+      draw();render()});
+    next.textContent='Tear it';next.onclick=go;
+  }else if(st==='trick'){
+    $('ds').textContent='Card trick: swipe the pile to move the back card to the front.';
+    $('dc').innerHTML=`<div class="stage"><div class="pile">${g.c.map((c,i)=>`<div class="back" style="transform:translate(${(g.c.length-1-i)*9}px,${(g.c.length-1-i)*9}px);z-index:${g.c.length-i}"></div>`).join('')}</div></div>`;
+    const pile=$('dc').querySelector('.pile'),back=pile.lastChild;
+    const go=()=>{
+      if(busy)return;busy=true;back.classList.add('lift');noise(.2,2000,.3);
+      setTimeout(()=>{back.style.zIndex=20;back.classList.remove('lift');back.style.transform='none'},300);
+      setTimeout(()=>pile.classList.add('turn'),650);
+      setTimeout(()=>{busy=false;S.shown.c=[S.shown.c.at(-1),...S.shown.c.slice(0,-1)];S.stage='reveal';flip=true;draw();render();flip=false},900);
+    };
+    swipe(pile,go);next.textContent='Do the card trick';next.onclick=go;
+  }else if(st==='reveal'){
+    const c=g.c[S.i],left=g.c.length-S.i-1;
+    $('ds').textContent=`${g.t} · card ${S.i+1} of ${g.c.length} · swipe or tap for the next card`;
+    $('dc').innerHTML=`<div class="stage ${isBig(c)?'big':''}"><div class="pile ${flip?'flip':''}">${left?cardHtml(g.c[S.i+1],'under'):''}${cardHtml(c)}</div></div>`;
+    const stage=$('dc').firstChild,face=stage.querySelector('.c:not(.under)');
+    if(isBig(c)){burst(stage);chime()}
+    const go=()=>{
+      if(busy)return;busy=true;face.classList.add('gone');noise(.12,2200,.2);
+      setTimeout(()=>{busy=false;if(left)S.i++;else S.stage='sum';draw();render()},260);
+    };
+    swipe(stage.querySelector('.pile'),go);next.textContent=left?'Next card':'See the pack';next.onclick=go;
+  }else{
+    $('ds').textContent=g.t+' · '+money(sum(g.c));
+    $('dc').innerHTML=`<div class="cards">${g.c.map(c=>cardHtml(c)).join('')}</div>`;
+    next.textContent=S.queue.length?'Open next pack':'Done';
+    next.onclick=()=>{if(busy)return;if(S.queue.length)nextGroup();else{S.shown=null;S.stage=null;draw();render()}};
+  }
+  if(!d.open)d.showModal();
+}
+$('all').onclick=()=>{if(!busy)openAll()};
+$('snd').onclick=()=>{S.mute=!S.mute;save();$('snd').textContent=S.mute?'Sound: off':'Sound: on'};
+$('dlg').addEventListener('cancel',e=>e.preventDefault());
+$('dlg').addEventListener('close',()=>{if(S.shown||S.stage==='box')draw()});
+
+function render(){
+  save();
+  $('spent').textContent=money(S.spent);const seenValue=S.value-sum(hidden());$('value').textContent=money(seenValue);
+  const pl=seenValue-S.spent;$('pl').textContent=(pl>0.005?'+':'')+money(pl);$('pl').className=pl>0.005?'up':pl<-0.005?'down':'';
+  $('mRrp').setAttribute('aria-pressed',!S.mode);$('mMkt').setAttribute('aria-pressed',!!S.mode);
+  SHOP.forEach(it=>$('p-'+it[0]).textContent=money(it[3+S.mode])+(it[0]==='pack'&&!S.mode?' (estimate)':''));
+  if(hidden().length){tick();return}
+  $('stats').innerHTML=`<span>Products bought: <b>${S.buys}</b></span><span>Packs opened: <b>${S.packs}</b></span><span>Different cards found: <b>${Object.keys(S.seen).length}</b></span><span>Value returned: <b>${S.spent?Math.round(S.value/S.spent*100):0}%</b></span>`;
+  $('top').innerHTML=S.top.map(c=>`<div><span>${esc(c[0])} <small>${c[2]==='C'?'Common':c[2]}</small></span><b>${money(c[3])}</b></div>`).join('')||'<span class="mute">No cards yet. Buy a product.</span>';
+  tick();
+}
+function tick(){
+  for(const it of SHOP){
+    const b=$('b-'+it[0]),left=Math.max(0,(S.ready[it[0]]||0)-Date.now()),s=Math.ceil(left/1000);
+    b.disabled=left>0;
+    b.innerHTML=left?`${s>=60?Math.floor(s/60)+'m ':''}${s%60}s<span class="bar" style="width:${100-left/it[5]/10}%"></span>`:'Buy and open';
+  }
+}
+$('mRrp').onclick=()=>{S.mode=0;render()};
+$('mMkt').onclick=()=>{S.mode=1;render()};
+let armed;
+$('reset').onclick=()=>{
+  const b=$('reset');
+  if(!armed){armed=setTimeout(()=>{armed=0;b.textContent='Reset game'},3000);b.textContent='Press again to erase all results';return}
+  clearTimeout(armed);armed=0;b.textContent='Reset game';S=fresh();render();
+};
+setInterval(tick,250);
+
+// Card pictures: load each set one time. Show a picture only if it is the correct card.
+const sets={};
+const loadSet=id=>sets[id]||(sets[id]=fetch('https://api.pokemontcg.io/v2/cards?q=set.id:'+id+'&pageSize=250&select=name,number,images')
+  .then(r=>r.ok?r.json():Promise.reject(r.status)).then(d=>d.data||[])
+  .catch(()=>{setTimeout(()=>delete sets[id],30000);return[]}));
+const norm=t=>t.toLowerCase().replace(/ \(.*\)/,'').replace(/[^a-z0-9♀♂]/g,'');
+async function addPicture(img){
+  const{name,num,set}=img.dataset;
+  if(num==='Promo')return;
+  const same=(await loadSet(set)).filter(c=>norm(c.name)===norm(name));
+  const hit=same.find(c=>c.number===num)||(same.length===1?same[0]:null);
+  if(!hit||!hit.images)return;
+  img.onload=()=>{img.hidden=false;img.parentElement.classList.add('pic')};
+  img.src=hit.images.small;
+}
+new MutationObserver(()=>document.querySelectorAll('img.pimg:not([data-done])').forEach(i=>{i.dataset.done=1;addPicture(i)}))
+  .observe(document.body,{childList:true,subtree:true});
+
+render();draw();
+</script>
+
+
+</body>
+</html>
