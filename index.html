@@ -67,9 +67,7 @@ dialog::backdrop{background:#000c}
 .c{text-decoration:none;aspect-ratio:5/7;border-radius:10px;border:4px solid var(--rc);background:var(--card);color:var(--ink);padding:6px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;position:relative;overflow:hidden}
 .c .g{flex:1;margin:6px 0;border-radius:6px;background:repeating-conic-gradient(from 0deg at 50% 60%,var(--rc) 0 8deg,transparent 8deg 24deg);opacity:.45}
 .c b{font-size:13px;line-height:1.15}.c small{font-size:11px}
-.pimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.pimg[hidden]{display:none}
-.c.pic>b:nth-of-type(2){position:absolute;bottom:4px;right:4px;z-index:1;background:#000c;color:#fff;border-radius:6px;padding:1px 6px}
-.foil::after{z-index:1;content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,#ff6ad566,#ffe66d88,#5ef2ff66,transparent 70%);background-size:300% 300%;animation:shine 2.4s linear infinite}
+.foil::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,#ff6ad566,#ffe66d88,#5ef2ff66,transparent 70%);background-size:300% 300%;animation:shine 2.4s linear infinite}
 @keyframes shine{from{background-position:120% 120%}to{background-position:-20% -20%}}
 .stage{height:min(430px,60vh);position:relative;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
 .wrap{width:210px;height:300px;position:relative;filter:drop-shadow(0 8px 14px #0006);cursor:grab}
@@ -101,8 +99,6 @@ dialog::backdrop{background:#000c}
 <dialog id="dlg"><div class="top"><div><h2 id="dt" style="margin:0"></h2><div class="mute" id="ds"></div><div id="dl"></div></div><button id="snd"></button></div><div id="dc"></div><div class="actions"><button class="main" id="next"></button><button id="all">Skip and show all</button></div></dialog>
 </main>
 <script>
-window.onerror=function(m,u,l){alert('Error on line '+l+': '+m)};
-
 // Cards: [name, number, rarity, price]
 const L=(r,s)=>s.split(';').map(x=>{const [n,name,p]=x.split(',');return[name,n,r,+p]});
 const POOL={
@@ -167,7 +163,7 @@ window.claude?.hot?.snapshot?.(()=>S);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 const money=n=>(n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 
 $('shop').innerHTML=SHOP.map((it,i)=>`<div class="item"><div class="art" style="background:linear-gradient(${i*47}deg,hsl(${i*47%360} 60% 45%),hsl(${(i*47+80)%360} 65% 35%))">${it[2]} pack${it[2]>1?'s':''}</div><b>${it[1]}</b><small id="p-${it[0]}"></small>${productLink(it[0])}<button class="main" id="b-${it[0]}"></button></div>`).join('');
 SHOP.forEach(it=>$('b-'+it[0]).onclick=()=>buy(it));
@@ -190,7 +186,7 @@ function take(){
 }
 const cardHtml=(c,cls='')=>{
   const q=encodeURIComponent(c[0].replace(/ \(.*\)/,'')+' '+(c[1]==='Promo'?'30th Celebration':c[1]));
-  return`<div class="c ${cls} ${c[3]>=5||!['C','Rare'].includes(c[2])?'foil':''}" style="--rc:${COL[c[2]]||COL.C}"><b>${esc(c[0])}</b><div class="g"></div><small>${c[2]==='C'?'Common':c[2]}${c[1]==='Promo'?'':' · '+c[1]}</small><b>${money(c[3])}</b><img class="pimg" alt="" hidden data-name="${esc(c[0])}" data-num="${c[1]}" data-set="${c[2]==='Classic Collection'?'me55c':'me55'}"></div>`};
+  return`<div class="c ${cls} ${c[3]>=5||!['C','Rare'].includes(c[2])?'foil':''}" style="--rc:${COL[c[2]]||COL.C}"><b>${esc(c[0])}</b><div class="g"></div><small>${c[2]==='C'?'Common':c[2]}${c[1]==='Promo'?'':' · '+c[1]}</small><b>${money(c[3])}</b><small><a target="_blank" rel="noopener" style="color:inherit;position:relative;z-index:1" href="https://www.tcgplayer.com/search/pokemon/product?q=${q}&view=grid">View card ↗</a></small></div>`};
 const isBig=c=>c[3]>=8||['Special Illustration Rare','Futuristic Rare','RGB Rare'].includes(c[2]);
 const sum=a=>a.reduce((t,c)=>t+c[3],0);
 const hidden=()=>!S.shown?[]:S.stage==='reveal'?S.shown.c.slice(S.i+1):S.stage==='tear'||S.stage==='trick'?S.shown.c:[];
@@ -294,7 +290,6 @@ function draw(){
 $('all').onclick=()=>{if(!busy)openAll()};
 $('snd').onclick=()=>{S.mute=!S.mute;save();$('snd').textContent=S.mute?'Sound: off':'Sound: on'};
 $('dlg').addEventListener('cancel',e=>e.preventDefault());
-$('dlg').addEventListener('close',()=>{if(S.shown||S.stage==='box')draw()});
 
 function render(){
   save();
@@ -323,28 +318,7 @@ $('reset').onclick=()=>{
   clearTimeout(armed);armed=0;b.textContent='Reset game';S=fresh();render();
 };
 setInterval(tick,250);
-
-// Card pictures: load each set one time. Show a picture only if it is the correct card.
-const sets={};
-const loadSet=id=>sets[id]||(sets[id]=fetch('https://api.pokemontcg.io/v2/cards?q=set.id:'+id+'&pageSize=250&select=name,number,images')
-  .then(r=>r.ok?r.json():Promise.reject(r.status)).then(d=>d.data||[])
-  .catch(()=>{setTimeout(()=>delete sets[id],30000);return[]}));
-const norm=t=>t.toLowerCase().replace(/ \(.*\)/,'').replace(/[^a-z0-9♀♂]/g,'');
-async function addPicture(img){
-  const{name,num,set}=img.dataset;
-  if(num==='Promo')return;
-  const same=(await loadSet(set)).filter(c=>norm(c.name)===norm(name));
-  const hit=same.find(c=>c.number===num)||(same.length===1?same[0]:null);
-  if(!hit||!hit.images)return;
-  img.onload=()=>{img.hidden=false;img.parentElement.classList.add('pic')};
-  img.src=hit.images.small;
-}
-new MutationObserver(()=>document.querySelectorAll('img.pimg:not([data-done])').forEach(i=>{i.dataset.done=1;addPicture(i)}))
-  .observe(document.body,{childList:true,subtree:true});
-
 render();draw();
 </script>
-
-
 </body>
 </html>
